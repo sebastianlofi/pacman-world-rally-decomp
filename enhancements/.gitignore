@@ -1,0 +1,5 @@
+# The repository root ignores every folder named "game/" (game data must never be committed);
+# this folder is source code, not game data.
+!game/
+__pycache__/
+*.pyc

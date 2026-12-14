@@ -1,0 +1,31 @@
+# Frame-rate test drive with hops and ramps (tests/fps/README.md): -file PC_l1 (a course with jump ramps)
+# or any course; keyboard 1 defaults (W accelerate, A / D steer, E hop / powerslide, Z fire). Wall-clock seconds
+# since the first frame. Hops every few seconds give air-time samples on every course; one long powerslide gives a
+# drift boost; two item uses.
+5 key W down
+20 snapshot hops_20
+30 key E tap
+33 key E tap
+36 key E tap
+40 key A down
++0.6 key A up
+44 key E tap
+47 key D down
++0.6 key D up
+50 key E down
+50 key A down
++1.5 key A up
+key E up
+55 key Z tap
+58 key E tap
+61 key E tap
+64 key E tap
+66 snapshot hops_66
+70 key Z tap
+73 key E tap
+76 key E tap
+79 key E tap
+85 key E tap
+90 key E tap
+95 snapshot hops_end
++0.5 quit

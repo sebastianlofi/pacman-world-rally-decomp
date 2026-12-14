@@ -1,0 +1,10 @@
+build/
+game/
+tools/
+*.obj
+*.lib
+*.pdb
+*.idb
+*.ncb
+*.suo
+.DS_Store

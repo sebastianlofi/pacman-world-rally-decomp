@@ -1,0 +1,17 @@
+version 3.75, sample placement 0x80000
+mixer 7, dsp buffer 1024
+dsp 003dc168
+stereo sample 003dc200 stream 003ddfd0
+stereo-sample pan -2 -> 8160.0 16320.0
+stereo-sample pan 128 -> 5760.0 11584.0
+stereo-sample pan 0 -> 8160.0 0.0
+stereo-sample pan 255 -> 0.0 16320.0
+stereo-sample pan 64 -> 7072.0 8192.0
+stereo-sample pan -1 -> 8160.0 16320.0
+mono-sample default pan / volume -> 5760.0 5792.0
+stream pan -2 -> 8160.0 16320.0
+stream pan 128 -> 5760.0 11584.0
+stream pan 0 -> 8160.0 0.0
+stream pan 255 -> 0.0 16320.0
+stream pan 64 -> 7072.0 8192.0
+stream pan -1 -> 8160.0 16320.0

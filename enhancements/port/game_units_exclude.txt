@@ -1,0 +1,4 @@
+# Units of the decomp that pmr_game (game.cmake) does not compile, one path per line
+# (relative to the decomp root), each with the reason. Everything else in src/ is compiled.
+# A unit goes here only when every function it defines is replaced by an enhancements/ layer, so that leaving
+# it out loses no game code; the link report (game_link_report.py) shows what each left-out unit took with it.

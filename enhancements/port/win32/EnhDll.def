@@ -1,0 +1,32 @@
+; pmr_enh.dll: the __stdcall exports (FMOD 3 replacement audio/Fsound.h, GLU replacement gfx/GluApi.cpp) under the
+; decorated names the game's objects import (_NAME@argbytes). The pmr_enh_* hook functions are dllexport in
+; EnhDll.cpp. Linked with --add-stdcall-alias, so each name is exported undecorated too.
+LIBRARY pmr_enh.dll
+EXPORTS
+FSOUND_GetError@0
+FSOUND_GetVersion@0
+FSOUND_SetOutput@4
+FSOUND_SetSpeakerMode@4
+FSOUND_Init@12
+FSOUND_Close@0
+FSOUND_Update@0
+FSOUND_SetSFXMasterVolume@4
+FSOUND_Sample_Load@20
+FSOUND_Sample_Free@4
+FSOUND_PlaySoundEx@16
+FSOUND_Stream_Open@16
+FSOUND_Stream_Close@4
+FSOUND_Stream_PlayEx@16
+FSOUND_StopSound@4
+FSOUND_IsPlaying@4
+FSOUND_SetPaused@8
+FSOUND_GetPaused@4
+FSOUND_SetVolume@8
+FSOUND_SetPan@8
+FSOUND_SetFrequency@8
+FSOUND_SetCurrentPosition@8
+gluPerspective@32
+gluBuild2DMipmaps@28
+gluNewQuadric@0
+gluDeleteQuadric@4
+gluSphere@20

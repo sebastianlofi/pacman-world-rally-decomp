@@ -1,0 +1,28 @@
+// Icon and version resource of PMR.exe (configured by packaging/Packaging.cmake).
+#include <winver.h>
+
+1 ICON "@PMR_ICON_DIR@/PMR.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "@PMR_APP_NAME@"
+            VALUE "FileVersion", "@PMR_APP_VERSION@"
+            VALUE "OriginalFilename", "PMR.exe"
+            VALUE "ProductName", "@PMR_APP_NAME@"
+            VALUE "ProductVersion", "@PMR_APP_VERSION@"
+            VALUE "Comments", "Unofficial port."
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

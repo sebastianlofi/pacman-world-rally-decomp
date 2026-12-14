@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=@PMR_APP_NAME@
+Comment=Unofficial port.
+Exec=PMR
+Icon=pmr
+Categories=Game;
+Terminal=false

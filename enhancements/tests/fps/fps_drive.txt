@@ -1,0 +1,17 @@
+# Frame-rate test drive (tests/fps/README.md): -file RH_l1 (Rolling Hills), keyboard 1 defaults
+# (W accelerate, A / D steer, E hop / powerslide, Z fire). Times are wall-clock seconds since the first frame.
+5 key W down
+38 key A down
++0.8 key A up
+46 key D down
++0.6 key D up
+52 key E down
+52 key A down
++1.5 key A up
+key E up
+58 key Z tap
+66 key D down
++0.5 key D up
+75 key Z tap
+100 snapshot fps_end
++0.5 quit

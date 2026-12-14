@@ -1,0 +1,13 @@
+// The part of <chrono> net/RtimeStub.cpp uses (steady_clock in milliseconds), for clang-cl on the
+// MSVC 7.1 headers, which predate <chrono>. Windows x86 bring-up build only (winlink.py).
+#pragma once
+extern "C" __declspec(dllimport) unsigned long __stdcall GetTickCount();
+namespace std { namespace chrono {
+struct milliseconds { long long n; long long count() const { return n; } };
+struct steady_clock {
+    struct duration { long long ms; };
+    struct time_point { long long ms; duration time_since_epoch() const { return duration{ms}; } };
+    static time_point now() { return time_point{(long long)GetTickCount()}; }
+};
+template <class To> To duration_cast(steady_clock::duration d) { return To{d.ms}; }
+} }

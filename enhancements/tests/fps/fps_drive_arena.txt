@@ -1,0 +1,26 @@
+# Frame-rate test drive in a battle arena (tests/fps/README.md): -file CCa. Keyboard 1 defaults (W
+# accelerate, A / D steer, E hop, Z fire). Wall-clock seconds since the first frame: wide circles, hops and item use.
+5 key W down
+20 snapshot arena_20
+25 key A down
++1.0 key A up
+30 key Z tap
+33 key E tap
+38 key D down
++1.2 key D up
+42 key Z tap
+45 key E tap
+50 key A down
++0.8 key A up
+55 key Z tap
+60 snapshot arena_60
+62 key E tap
+66 key D down
++1.0 key D up
+70 key Z tap
+75 key E tap
+80 key A down
++1.0 key A up
+85 key Z tap
+95 snapshot arena_end
++0.5 quit

@@ -1,7 +1,5 @@
 # Pac-Man World Rally Decomp
 
-Dec 13, 2026 · Project contributors
-
 ![Two-player Canyon Crusade race on lap two](enhancements/readme-2p-cc-lap2.png)
 
 ## What this is

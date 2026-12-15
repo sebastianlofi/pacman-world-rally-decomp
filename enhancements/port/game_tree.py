@@ -47,6 +47,9 @@ def main():
     ref, hooks = 'HEAD', True
     if '--ref' in args:
         i = args.index('--ref'); ref = args[i + 1]; del args[i:i + 2]
+    mingw = '--mingw' in args
+    if mingw:
+        args.remove('--mingw')
     fixups = None
     if '--fixups' in args:
         i = args.index('--fixups'); fixups = os.path.abspath(args[i + 1]); del args[i:i + 2]
@@ -82,6 +85,14 @@ def main():
                     shutil.copyfile(s, d); n += 1
             hook_note = f'{n} files patched by hooks.py apply'
         over = []
+        if mingw:
+            # Use the existing Winsock declarations in the staged game, leaving the matching source intact.
+            for name in ('sbinet_formatter.cpp', 'sbinet_library.hh', 'sbinet_lobby.cpp'):
+                path = os.path.join(base, 'src', 'lib4ad', name)
+                with open(path, 'rb') as f:
+                    source = f.read()
+                with open(path, 'wb') as f:
+                    f.write(source.replace(b'#if defined(_MSC_VER)', b'#if defined(_MSC_VER) || defined(_WIN32)', 1))
         if fixups:
             for k, line in enumerate(open(fixups, encoding='utf-8'), 1):
                 if not line.strip() or line.startswith('#'):

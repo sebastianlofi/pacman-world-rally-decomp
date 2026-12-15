@@ -3,6 +3,7 @@
 // at the first one it reaches, with the name and its report class, instead of running on with a bad call.
 // While the bring-up lasts, a crash signal also prints the call stack (set PMR_GAME_NO_BACKTRACE to leave the
 // signals alone, e.g. under a debugger).
+#ifndef _WIN32
 #include <execinfo.h>
 #include <signal.h>
 #if defined(__APPLE__)
@@ -11,6 +12,7 @@
 #include <ucontext.h>
 #endif
 #include <unistd.h>
+#endif
 
 #include <cstdio>
 #include <cstdlib>
@@ -19,6 +21,9 @@
 
 namespace {
 
+#ifdef _WIN32
+void PrintStack() {}
+#else
 void PrintStack()
 {
     void* frames[64];
@@ -63,6 +68,7 @@ struct InstallCrashHandler
             sigaction(sig, &sa, nullptr);
     }
 } g_installCrashHandler;
+#endif
 
 }  // namespace
 

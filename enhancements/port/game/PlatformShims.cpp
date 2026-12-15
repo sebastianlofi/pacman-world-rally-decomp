@@ -28,10 +28,13 @@
 //   compared / passed to a device.
 //   Winsock (sbinet): WSAStartup / WSACleanup succeed; the network itself is net/RtimeStub ("no network").
 #include <sys/stat.h>
+#ifndef _WIN32
 #include <sys/statvfs.h>
 #include <pthread.h>
 #include <unistd.h>
 
+
+#endif
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
@@ -70,6 +73,7 @@ std::string NativePath(const char* path, bool forWrite)
 int g_fakeObject[16];   // distinct non-null handles for the fake window / DC / class objects
 int g_cursorCount = 0;
 
+#ifndef _WIN32
 struct ThreadStart
 {
     void (*start)(void*);
@@ -84,10 +88,13 @@ void* ThreadMain(void* p)
     return nullptr;
 }
 
+
+#endif
 }  // namespace
 
 extern "C" {
 
+#ifndef _WIN32
 // ---- memory manager mutex
 // No operator new here or in the thread start: the game replaces the global operator new with its own heap
 // (sbi::Memory::Allocate, unit_00470000), whose first call creates this mutex.
@@ -174,6 +181,8 @@ void GetSystemTime(SystemTimeWin32* t)
     t->ms = static_cast<uint16_t>(ts.tv_nsec / 1000000);
 }
 
+
+#endif
 // ---- folders
 int SHGetSpecialFolderPathA(void*, char* path, int csidl, int)
 {
@@ -188,6 +197,7 @@ int SHGetSpecialFolderPathA(void*, char* path, int csidl, int)
     std::snprintf(path, 260, "%s", r.c_str());
     return 1;
 }
+#ifndef _WIN32
 unsigned GetFileAttributesA(const char* path)
 {
     struct stat st;
@@ -216,6 +226,8 @@ int GetDiskFreeSpaceExA(const char* dir, uint64_t* avail, uint64_t* total, uint6
     return 1;
 }
 
+
+#endif
 // ---- window / GDI / WGL set-up that the SDL3 window replaces
 void* GetDesktopWindow() { return &g_fakeObject[0]; }
 void* GetActiveWindow() { return &g_fakeObject[0]; }
@@ -291,6 +303,7 @@ long DirectInput8Create(void*, unsigned, const void*, void** out, void*)
     Note("DirectInput8Create (no DirectInput devices)");
     return 0;   // DI_OK
 }
+#ifndef _WIN32  // SDL3 supplies the DirectInput GUIDs on Windows.
 struct GuidWin32 { uint32_t a; uint16_t b, c; uint8_t d[8]; };
 #define PMR_DI_EFFECT(name, n) \
     extern const GuidWin32 name = {0x13541C20u + (n), 0x8E33, 0x11D0, {0x9A, 0xD0, 0x00, 0xA0, 0xC9, 0xA0, 0x6E, 0x35}};
@@ -305,16 +318,20 @@ PMR_DI_EFFECT(GUID_Damper, 8)
 #undef PMR_DI_EFFECT
 extern const GuidWin32 GUID_XAxis = {0xA36D02E0u, 0xC9F3, 0x11CF, {0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 extern const GuidWin32 IID_IDirectInput8A = {0xBF798030u, 0x483A, 0x4DA2, {0xAA, 0x99, 0x5D, 0x64, 0xED, 0x36, 0x97, 0x00}};
+#endif
 // DIDATAFORMAT records: only handed to a device's SetDataFormat, and there is no device.
 extern const unsigned char c_dfDIJoystick[64] = {};
 extern const unsigned char c_dfDIKeyboard[64] = {};
 extern const unsigned char c_dfDIMouse2[64] = {};
 
 // ---- Winsock (the network layer itself is net/RtimeStub)
+#ifndef _WIN32
 int WSAStartup(unsigned short, void*)
 {
     return 0;   // the WSADATA is not read back
 }
 int WSACleanup() { return 0; }
+#endif
+
 
 }  // extern "C"

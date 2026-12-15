@@ -1,4 +1,4 @@
-# Packaging: one file per platform
+# Packaging: one file per target
 
 Releases contain **no game data**: on first launch the "Add your game" setup screen
 ([setup/README.md](../setup/README.md)) imports the player's own copy into the user-data folder,
@@ -6,11 +6,14 @@ then the game starts directly on every later launch.
 
 | Platform | Release file | How |
 | --- | --- | --- |
-| macOS | `Pac-Man World Rally.dmg`: `Pac-Man World Rally Enhanced Port.app` (universal arm64 + x86_64, SDL3 static) and a link to Applications | `packaging/macos/build_app.sh --game --sdl3-src DIR --dmg FILE` |
-| Windows | `PMR.exe`, one 32-bit file: the game, with `pmr_enh.dll` (SDL3 and the MinGW runtime static) inside | `packaging/windows/build_x86.sh --embed-dll --res FILE` |
-| Linux | `PMR-x86_64.AppImage` (SDL3 static) | `packaging/linux/build_appimage.sh --game --sdl3-src DIR` |
+| macOS | `PacManWorldRally-0.1.0-macOS-universal.dmg`: `Pac-Man World Rally Enhanced Port.app` (universal arm64 + x86_64, SDL3 static) and a link to Applications | `packaging/macos/build_app.sh --game --sdl3-src DIR` |
+| Windows x64 | `PacManWorldRally-0.1.0-Windows-x64.exe`, native 64-bit game | [LLVM MinGW build](#windows-x64) |
+| Windows x86 | `PacManWorldRally-0.1.0-Windows-x86.exe`, one 32-bit file: the game, with `pmr_enh.dll` (SDL3 and the MinGW runtime static) inside | `packaging/windows/build_x86.sh --embed-dll --res FILE` |
+| Linux | `PacManWorldRally-0.1.0-Linux-x86_64.AppImage` (SDL3 static) | `packaging/linux/build_appimage.sh --game --sdl3-src DIR` |
 
-What goes in: the game (macOS / Linux: the native 64-bit `pmr_game`; Windows: the 32-bit game build), whose
+Release filenames use `PMR_APP_VERSION` from `Packaging.cmake`. The macOS game build creates the DMG by default. Use `--dmg FILE` to override its path. The Windows x86 build also keeps `PMR.exe` for local tools.
+
+What goes in: the game (macOS, Linux and Windows x64 use the native 64-bit `pmr_game`. Windows x86 uses the 32-bit game build), whose
 start-up runs the first-launch flow through `hooks::Startup`; our own placeholder icon (`make_icon.cpp` draws it at build time: a dark rounded
 square, a teal track curve, a chequered band; no game art), and the metadata below. Nothing else:
 the game data, saves and settings live in the per-user folders.
@@ -18,7 +21,7 @@ the game data, saves and settings live in the per-user folders.
 ## macOS
 
 ```bash
-packaging/macos/build_app.sh --game --sdl3-src ~/src/SDL3-3.4.20 --dmg "Pac-Man World Rally.dmg"   # the release
+packaging/macos/build_app.sh --game --sdl3-src ~/src/SDL3-3.4.20   # the release
 packaging/macos/build_app.sh --sdl3-src ~/src/SDL3-3.4.20     # the setup program PMR alone, universal
 packaging/macos/build_app.sh                                   # PMR alone, with the SDL3 CMake finds (Homebrew)
 ```
@@ -48,6 +51,38 @@ packaging/macos/build_app.sh                                   # PMR alone, with
 - The release: `--game --sdl3-src` (SDL 3.4.20 release source): universal, no dylib in the app; it
   links only macOS's own libraries and frameworks (`otool -L`). Test runs on both slices (x86_64 under
   Rosetta) need no change of the app.
+
+## Windows x64
+
+Run from the repository root on macOS or Linux with LLVM MinGW on PATH, Python 3, a host C++
+compiler and CMake with Unix Makefiles. Set `SDL_SRC` to an unpacked SDL3 source tree. Tested
+with LLVM MinGW 20261202 (UCRT), CMake 4.4.5 and SDL 3.4.20. Use a fresh build directory when
+switching architecture, developer flags or source revisions.
+
+```bash
+set -e
+b="$PWD/build/win64"
+target=x86_64-w64-mingw32
+cross=(-DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=x86_64
+       -DCMAKE_CXX_COMPILER=$target-clang++ -DCMAKE_RC_COMPILER=$target-windres
+       -DCMAKE_BUILD_TYPE=Release -G "Unix Makefiles")
+cmake -S "$SDL_SRC" -B "$b/sdl" "${cross[@]}" -DCMAKE_C_COMPILER=$target-clang \
+  -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF -DCMAKE_INSTALL_PREFIX="$b/install"
+cmake --build "$b/sdl" -j8 --target install
+version=$(awk -F'"' '/^set\(PMR_APP_VERSION / {print $2; exit}' enhancements/packaging/Packaging.cmake)
+bash enhancements/packaging/windows/make_res.sh "$b/res" "$version"
+llvm-cvtres /machine:x64 "/out:$b/res/x64.obj" "$b/res/PMR.res"
+cmake -S enhancements -B "$b/game" "${cross[@]}" -DPMR_GAME=ON -DPMR_DECOMP="$PWD" \
+  -DPMR_GAME_RESOURCE="$b/res/x64.obj" -DPMR_ENH_TESTS=OFF -DPMR_ENH_DEVELOPER=OFF \
+  -DPMR_ENH_STATIC_SDL3=ON -DSDL3_DIR="$b/install/lib/cmake/SDL3"
+cmake --build "$b/game" -j8 --target pmr_game_report
+cmake -S enhancements -B "$b/game"
+cmake --build "$b/game" -j8 --target pmr_game
+```
+
+The report generates the Windows symbol aliases. Reconfiguring includes them in the final link.
+Review the report for unresolved functions before release. The output is in `build/win64/game/`.
+Developer builds use `pmr_game.exe` and enable the scripted input and race probes.
 
 ## Windows: the setup program as one exe (`build_exe.ps1`)
 

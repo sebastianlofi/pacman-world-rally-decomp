@@ -37,6 +37,13 @@ if(PMR_GAME)
   if(NOT PMR_GAME_HOOKS)
     set(_hooks_arg --no-hooks)
   endif()
+  if(MINGW)
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$"
+       OR NOT CMAKE_GENERATOR STREQUAL "Unix Makefiles")
+      message(FATAL_ERROR "Windows pmr_game requires LLVM MinGW x86_64 and Unix Makefiles")
+    endif()
+    list(APPEND _hooks_arg --mingw)
+  endif()
   if(PMR_GAME_FIXUPS)
     list(APPEND _hooks_arg --fixups ${PMR_GAME_FIXUPS})
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PMR_GAME_FIXUPS})
@@ -55,6 +62,10 @@ if(PMR_GAME)
     ${CMAKE_CURRENT_SOURCE_DIR}/hooks/hooks.py)
 
   file(STRINGS ${PMR_GAME_SRC}/units.txt _units)
+  if(MINGW)
+    # This unit only repeats the destructor emitted by unit_00490000.cpp on COFF.
+    list(REMOVE_ITEM _units src/auto/auto_00490000.cpp)
+  endif()
   list(TRANSFORM _units PREPEND ${PMR_GAME_SRC}/tree/)
   add_library(pmr_game_units OBJECT ${_units})
   # The decomp's units are C++ throughout (a few .c files hold C++ too, as for cl's /TP).
@@ -93,6 +104,29 @@ if(PMR_GAME)
   target_compile_options(pmr_game_shims PRIVATE ${PMR_ENH_WARNINGS})
 
   add_executable(pmr_game $<TARGET_OBJECTS:pmr_game_units>)
+  if(MINGW)
+    # Keep game window stubs private. SDL and the CRT need the real Windows imports.
+    foreach(sym IN ITEMS MessageBoxA IsIconic GetDC ClientToScreen DestroyWindow RegisterClassExA
+            CreateWindowExA CoUninitialize ReleaseDC GetDesktopWindow GetDeviceCaps SetPixelFormat
+            ShowWindow ChoosePixelFormat GetActiveWindow PeekMessageA LoadIconA LoadCursorA
+            GetStockObject GetModuleHandleA DefWindowProcA PostQuitMessage ShowCursor
+            ChangeDisplaySettingsA SHGetSpecialFolderPathA)
+      target_compile_definitions(pmr_game_units PRIVATE ${sym}=pmr_shim_${sym})
+      target_compile_definitions(pmr_game_shims PRIVATE ${sym}=pmr_shim_${sym})
+    endforeach()
+    target_link_libraries(pmr_game PRIVATE ws2_32 winmm)
+    target_link_options(pmr_game PRIVATE -static)
+    set(PMR_GAME_RESOURCE "" CACHE FILEPATH "Optional Windows x64 icon and version COFF object")
+    if(PMR_GAME_RESOURCE)
+      target_sources(pmr_game PRIVATE "${PMR_GAME_RESOURCE}")
+    endif()
+    if(NOT PMR_ENH_DEVELOPER AND PMR_ENH_STATIC_SDL3 AND PMR_GAME_BRIDGE
+       AND EXISTS "${CMAKE_BINARY_DIR}/game_bridge/bridge.cmake")
+      set_target_properties(pmr_game PROPERTIES WIN32_EXECUTABLE TRUE
+        OUTPUT_NAME "PacManWorldRally-${PMR_APP_VERSION}-Windows-x64")
+      target_link_options(pmr_game PRIVATE -s)
+    endif()
+  endif()
   set(_libs pmr_game_shims pmr_enh_net_stub pmr_enh_glu)
   foreach(_t pmr_enh_sdl3 pmr_enh_ffgl_shim pmr_enh_ffgl_sdlgpu pmr_enh_audio pmr_enh_movie_sdl3)
     if(TARGET ${_t})
@@ -118,7 +152,7 @@ if(PMR_GAME)
   set(PMR_GAME_PORT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/port)
   find_program(PMR_OBJCOPY NAMES llvm-objcopy objcopy HINTS /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin)
   if(PMR_GAME_BRIDGE AND EXISTS ${CMAKE_BINARY_DIR}/game_bridge/bridge.cmake)
-    if(NOT PMR_OBJCOPY)
+    if(NOT PMR_OBJCOPY AND NOT MINGW)
       message(FATAL_ERROR "pmr_game bridge: needs llvm-objcopy or objcopy (duplicate definitions are weakened)")
     endif()
     include(${CMAKE_BINARY_DIR}/game_bridge/bridge.cmake)
@@ -128,6 +162,9 @@ if(PMR_GAME)
     VERBATIM)
   add_dependencies(pmr_game_report ${_libs} pmr_enh_port_packs pmr_enh_port_game64)   # port.cmake defines the last two   # the units: build pmr_game_units first (-k: the report lists what failed)
 
+  if(MINGW)
+    add_dependencies(pmr_game_report pmr_game_units)
+  endif()
   # What game_link_report.py reads: the objects and libraries of the link, in link order.
   file(GENERATE OUTPUT ${CMAKE_BINARY_DIR}/pmr_game_link.txt CONTENT
 "objects\t$<JOIN:$<TARGET_OBJECTS:pmr_game_units>,\t>

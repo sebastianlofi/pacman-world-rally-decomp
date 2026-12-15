@@ -165,5 +165,14 @@ if [ "$embed" = 1 ] && command -v "${OBJDUMP:-objdump}" >/dev/null 2>&1; then
 fi
 cp "$L/PMR.exe" "$out/PMR.exe"
 echo "built: $out/PMR.exe ($( [ "$dev" = 1 ] && echo developer || echo release ) build; traps: $L/traps.tsv)"
-[ "$embed" = 1 ] && { echo "one file: pmr_enh.dll is inside PMR.exe"; exit 0; }
+if [ "$embed" = 1 ]; then
+    if [ "$dev" = 0 ]; then
+        version=$(awk -F'"' '/^set\(PMR_APP_VERSION / {print $2; exit}' "$ENH/packaging/Packaging.cmake")
+        : "${version:?Missing PMR_APP_VERSION}"
+        asset="$out/PacManWorldRally-$version-Windows-x86.exe"
+        cp "$out/PMR.exe" "$asset"
+        echo "release: $asset"
+    fi
+    exit 0
+fi
 echo "next: enhancements/packaging/windows/package_x86.sh --exe $out/PMR.exe --dll $dlldir/pmr_enh.dll --sdl3 <SDL3.dll> ..."

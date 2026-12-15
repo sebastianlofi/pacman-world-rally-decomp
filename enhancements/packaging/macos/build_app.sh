@@ -3,7 +3,7 @@
 # screen imports the player's copy on first launch.
 #
 #   packaging/macos/build_app.sh --game --sdl3-src <SDL3 source dir> [--build <dir>] [--arch "arm64 x86_64"]
-#                                [--developer] [--dmg <file>]            the release: the game, universal, one .dmg
+#                                [--developer] [--dmg <file>|auto]            the release: the game, universal, one .dmg
 #   packaging/macos/build_app.sh [--sdl3-src <SDL3 source dir>] [--build <dir>] [--native]
 #                                                                        the setup-screen program PMR alone
 #
@@ -162,6 +162,16 @@ if [ "$game" = 0 ]; then
     rm -f "$zip"
     ditto -c -k --keepParent "$app" "$zip"
     echo "   zip: $zip"
+fi
+if [ "$game" = 1 ] && [ "$dev" = OFF ] && [ -z "$dmg" ]; then dmg=auto; fi
+if [ "$dmg" = auto ]; then
+    version=$(awk -F'"' '/^set\(PMR_APP_VERSION / {print $2; exit}' "$src/packaging/Packaging.cmake")
+    : "${version:?Missing PMR_APP_VERSION}"
+    arch=$(lipo -archs "$exe")
+    case "$arch" in
+        "arm64 x86_64"|"x86_64 arm64") arch=universal ;;
+    esac
+    dmg="$build/PacManWorldRally-$version-macOS-$arch.dmg"
 fi
 if [ -n "$dmg" ]; then
     # drag-to-install layout: the app and a link to /Applications, compressed (UDZO)

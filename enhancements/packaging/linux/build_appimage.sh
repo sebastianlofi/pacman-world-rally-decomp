@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds PMR-x86_64.AppImage (or the machine's architecture). No game data: the setup screen
+# Builds a versioned Linux AppImage with --game, otherwise PMR-x86_64.AppImage (or the machine's architecture). No game data: the setup screen
 # imports the player's copy on first launch into ~/.local/share/Pac-Man World Rally.
 #
 #   packaging/linux/build_appimage.sh [--build <dir>] [--sdl3-src <SDL3 source dir>] [--game] [--developer]
@@ -91,6 +91,12 @@ if [ "$game" = 1 ]; then
 fi
 
 cd "$build"
+image="PMR-$(uname -m).AppImage"
+if [ "$game" = 1 ] && [ "$dev" = OFF ]; then
+    version=$(awk -F'"' '/^set\(PMR_APP_VERSION / {print $2; exit}' "$src/packaging/Packaging.cmake")
+    : "${version:?Missing PMR_APP_VERSION}"
+    image="PacManWorldRally-$version-Linux-$(uname -m).AppImage"
+fi
 if [ -n "$ld" ] && { [ -z "$sdl3src" ] || [ -z "$ait" ]; }; then
     # linuxdeploy copies the shared libraries PMR needs (SDL3 unless static), writes AppRun and
     # builds the AppImage. Its bundled strip predates .relr.dyn sections (current Fedora / Arch
@@ -99,7 +105,7 @@ if [ -n "$ld" ] && { [ -z "$sdl3src" ] || [ -z "$ait" ]; }; then
         LDAI_RUNTIME_FILE=$runtime
         export LDAI_RUNTIME_FILE
     fi
-    NO_STRIP=${NO_STRIP-1} OUTPUT="PMR-$(uname -m).AppImage" "$ld" --appdir AppDir --executable AppDir/usr/bin/PMR \
+    NO_STRIP=${NO_STRIP-1} OUTPUT="$image" "$ld" --appdir AppDir --executable AppDir/usr/bin/PMR \
           --desktop-file AppDir/usr/share/applications/pmr.desktop \
           --icon-file AppDir/usr/share/icons/hicolor/256x256/apps/pmr.png --output appimage
 else
@@ -109,6 +115,6 @@ else
     chmod +x AppDir/AppRun
     cp AppDir/usr/share/applications/pmr.desktop AppDir/
     cp AppDir/usr/share/icons/hicolor/256x256/apps/pmr.png AppDir/
-    ARCH=$(uname -m) "$ait" ${runtime:+--runtime-file "$runtime"} AppDir "PMR-$(uname -m).AppImage"
+    ARCH=$(uname -m) "$ait" ${runtime:+--runtime-file "$runtime"} AppDir "$image"
 fi
 ls -la "$build"/*.AppImage

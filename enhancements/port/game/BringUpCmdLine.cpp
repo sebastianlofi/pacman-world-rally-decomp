@@ -95,6 +95,9 @@ private:
     }
     static bool IsOption(const Word& w, const char* name)
     {
+        // CmdLineImpl::Find accepts callers using either "file" or "-file".
+        if (*name == '-')
+            ++name;
         size_t n = std::strlen(name);
         return w.len == n + 1 && w.s[0] == '-' && strncasecmp(w.s + 1, name, n) == 0;
     }
